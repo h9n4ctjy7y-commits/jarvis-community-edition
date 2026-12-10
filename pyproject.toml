@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jarvis-community"
+version = "0.1.0"
+description = "Local-first AI voice assistant for Ollama and OpenAI-compatible servers"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = "MIT"
+dependencies = []
+
+[project.optional-dependencies]
+voice = ["faster-whisper>=1.2,<2", "numpy>=1.26,<3"]
+
+[project.scripts]
+jarvis-community = "community.__main__:main"
+
+[tool.setuptools]
+packages = ["community"]
+
+[tool.setuptools.package-data]
+community = ["web/*.html", "web/*.css", "web/*.js"]
