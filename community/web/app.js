@@ -6,6 +6,9 @@ history.replaceState(null, "", "/");
 const status = message => { el("status").textContent = message; };
 const session = new AbortController();
 const turns = [];
+const historyLimit = 20;
+const requestLimit = 800_000; // Matches the local server's JSON body limit.
+const encoder = new TextEncoder();
 let revision = 0;
 
 async function api(action, data = {}, signal = session.signal) {
@@ -32,6 +35,15 @@ function external() {
 function config() {
   return {provider: el("provider").value, url: el("url").value, model: el("model").value,
     key: el("key").value, consent: el("consent").checked};
+}
+
+function chatRequest(settings, message) {
+  const messages = settings.provider === "demo" ? [message] : [...turns, message];
+  const request = {config: settings, messages};
+  while (messages.length > 1 && encoder.encode(JSON.stringify(request)).length > requestLimit) {
+    messages.splice(0, 2);
+  }
+  return request;
 }
 
 function resetConversation() {
@@ -107,15 +119,19 @@ function speak(text) {
   if (!el("tts").checked) return;
   const voice = localVoices.find(item => item.voiceURI === el("voices").value);
   if (!voice) return;
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.voice = voice;
-  utterance.lang = voice.lang;
-  utterance.volume = Number(el("volume").value);
-  synth.cancel();
-  utterance.onerror = ({error}) => {
-    if (!["canceled", "interrupted"].includes(error)) status("Local voice output failed.");
-  };
-  synth.speak(utterance);
+  try {
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.voice = voice;
+    utterance.lang = voice.lang;
+    utterance.volume = Number(el("volume").value);
+    utterance.onerror = ({error}) => {
+      if (!["canceled", "interrupted"].includes(error)) status("Local voice output failed.");
+    };
+    synth.cancel();
+    synth.speak(utterance);
+  } catch {
+    status("Reply ready. Local voice output failed.");
+  }
 }
 refreshVoices();
 synth?.addEventListener("voiceschanged", refreshVoices);
@@ -181,11 +197,16 @@ el("compose").onsubmit = async event => {
   button.disabled = true;
   status("Waiting for a reply…");
   try {
-    const reply = await api("chat", {config: config(), messages: [...turns.slice(-20), message]});
+    const reply = await api("chat", chatRequest(config(), message));
     if (current !== revision) return;
     turns.push(message, {role: "assistant", content: reply});
-    if (turns.length > 20) turns.splice(0, 2);
     append("Assistant", reply);
+    if (turns.length > historyLimit) {
+      turns.splice(0, 2);
+      const articles = el("log").querySelectorAll("article");
+      articles[0].remove();
+      articles[1].remove();
+    }
     status("Reply ready");
     speak(reply);
   } catch (error) {

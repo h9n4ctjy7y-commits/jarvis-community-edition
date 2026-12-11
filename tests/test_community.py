@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
 
-from community import apps, providers, voice
+from community import __main__, apps, providers, voice
 from community.server import create_server
 
 
@@ -237,6 +237,14 @@ class ServerTests(unittest.TestCase):
     def test_cli(self):
         output = subprocess.check_output([sys.executable, "-m", "community", "--demo-check"], timeout=8)
         self.assertIn(b"Offline demo", output)
+
+    def test_browser_launch_failure_is_reported_to_the_launcher(self):
+        for error in (None, OSError("browser failed to start")):
+            with self.subTest(error=error), patch.object(sys, "argv", ["community"]), patch.object(
+                __main__.webbrowser, "open", return_value=False, side_effect=error
+            ):
+                with self.assertRaisesRegex(SystemExit, "Set a default desktop browser"):
+                    __main__.main()
 
 
 if __name__ == "__main__":

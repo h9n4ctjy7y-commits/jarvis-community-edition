@@ -1,20 +1,26 @@
 # JARVIS Community Edition
 
-A local-first voice assistant with an offline demo, a browser interface and support for Ollama or an OpenAI-compatible server.
+A local-first voice assistant with a browser interface. Try the offline text demo immediately or connect Ollama or an OpenAI-compatible server for model-generated replies. Local dictation, wake-word detection and spoken replies are optional. The demo and core require no subscription, API key or model download.
 
 ![JARVIS Community Edition running the offline demo, with the conversation and voice settings visible](docs/demo.png)
 
 ## Install and start
 
-Use Python **3.11–3.13** and a current desktop Chromium-based browser with AudioWorklet support for dictation.
+Download `jarvis-community-v0.1.0.zip` from the release and extract it to a folder you can write to. Install **Python 3.11–3.13** and set a default desktop browser. On Windows, enable the option to add Python to PATH when installing it. [Download v0.1.0](https://github.com/h9n4ctjy7y-commits/jarvis-community-edition/releases/tag/v0.1.0) · [Download Python](https://www.python.org/downloads/)
 
-- **Windows:** Download and extract the source archive, double-click `install.bat`, then double-click `start.bat`. Install Python with its PATH option enabled if the installer cannot find it.
-- **Windows terminal:** Run `python -m venv .venv` and `.venv\Scripts\python.exe -m community` from the extracted directory.
-- **Linux or macOS:** From the extracted directory run `python3 -m venv .venv` and `.venv/bin/python -m community`. Linux distributions may package `venv` separately. Linux and macOS have local installation instructions and a CI matrix, with manual platform coverage pending.
+- **Windows** — Double-click `install.bat`, wait for “Installation ready” and double-click `start.bat`. From PowerShell in the extracted folder, use `.\install.bat` and `.\start.bat`.
+- **Linux or macOS** — Open a terminal in the extracted folder and run the following. On some Linux distributions the `venv` module is packaged separately.
+
+  ```sh
+  python3 -m venv .venv
+  .venv/bin/python -m community
+  ```
 
 The core has zero third-party Python dependencies. The optional voice extension is installed separately. To install as a Python package, run `python -m pip install .` inside the environment. This requires access to the build dependencies.
 
-The app opens your default browser. In **Offline demo**, send a message for a deterministic on-device reply. For a terminal-only check, run `python -m community --demo-check` with the environment's Python. Select **End session** or press Ctrl+C in the terminal when done.
+The app opens your default browser. In **Offline demo**, type a message and choose **Send message** for a deterministic reply. For a terminal-only check, run `python -m community --demo-check` with the environment's Python. Select **End session** or press Ctrl+C in the terminal when done.
+
+The package and offline demo are tested in CI on Windows, Ubuntu and macOS. For dictation, use a current desktop Chromium-based browser with microphone permission and AudioWorklet support. Microphone and speaker compatibility on physical devices is still being characterized.
 
 ## Connect a model
 
@@ -23,7 +29,7 @@ The app opens your default browser. In **Offline demo**, send a message for a de
 | Ollama | Start [Ollama](https://ollama.com/) yourself. Select **Ollama**, keep the default loopback address for a typical install, enter an installed local model from `ollama list` and choose **Check model**. Install your chosen model explicitly if needed. |
 | Compatible API | Select **Compatible API** and enter a base URL such as `http://127.0.0.1:8000/v1`, a model name and an optional API key. Model checks use `GET /models`. Chat uses `POST /chat/completions`. Servers with chat support and no model list can still answer chat. |
 
-External servers require HTTPS and explicit sharing consent. The configured server receives recent conversation turns and any optional bearer key. Check that you trust it and understand its data handling and pricing. To disable Ollama cloud features at the server, set `OLLAMA_NO_CLOUD=1` for the Ollama process and restart it. See [Ollama FAQ](https://docs.ollama.com/faq). The app cannot verify how another server handles requests.
+External servers require HTTPS and explicit sharing consent. **Check model** contacts the selected server and sends an optional bearer key without sending chat. **Send message** also sends the current message and recent conversation turns. Check the provider's data handling and pricing before connecting. For offline Ollama, set `OLLAMA_NO_CLOUD=1` for the Ollama process and restart it. [Ollama FAQ](https://docs.ollama.com/faq)
 
 ## Voice setup
 
@@ -46,7 +52,7 @@ Choose an available Calculator or Text editor from **Applications**. Entries are
 
 ## Architecture and privacy
 
-Python serves the UI on an ephemeral loopback port. A random session token, matching origin and host checks guard the local JSON endpoints. Browser JavaScript manages drafts and recent messages in memory. Provider requests run in Python with bounded responses, timeouts and a single configured destination. Whisper runs on CPU and receives audio only over loopback. Browser synthesis uses local voices.
+Python serves the UI on a temporary loopback port. A random session token and origin and host checks guard the local JSON endpoints. The browser keeps drafts and up to ten recent exchanges in memory. Provider requests include fewer exchanges if needed to fit the request limit. Requests have timeouts, bounded responses and a single configured destination. Whisper runs on CPU and receives audio only over loopback. Browser synthesis uses voices the browser reports as local.
 
 Chat, connection settings and optional API keys are session-only. The app has no telemetry, conversation archive or model downloads. The browser and operating system may have independent diagnostics or privacy settings. External providers can retain the chat and credentials you send according to their own terms.
 
@@ -55,6 +61,7 @@ Chat, connection settings and optional API keys are session-only. The app has no
 | Symptom | What to check |
 | --- | --- |
 | Browser tab says the session expired | Restart the launcher. Each launch creates a fresh session link. |
+| No browser opened | Set a default desktop browser in the operating system and run the launcher again. |
 | No reply or model missing | Verify the address and exact model name. Start the server and choose **Check model**. |
 | Provider times out | Try a smaller model or check connectivity, TLS and server health. |
 | Mic works elsewhere but dictation fails | Permit microphone access for the app, select the device, install the voice extension and verify the model directory. |

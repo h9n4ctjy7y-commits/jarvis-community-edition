@@ -83,19 +83,21 @@ test("manual microphone can stop before transcription", async () => {
   assert.deepEqual(events.at(-1), ["status", "Microphone off", false]);
 });
 
-test("spoken replies choose only local voices and can cancel", async () => {
-  const voices = [
-    {name: "Local", voiceURI: "local", lang: "en", localService: true},
-    {name: "Remote", voiceURI: "remote", lang: "en", localService: false}
-  ];
+function browser() {
   const fields = new Map();
-  function element() {
-    return {options: [], value: "", listeners: {},
+  function element(tag = "") {
+    return {tag, options: [], value: "", listeners: {}, children: [],
       addEventListener(name, callback) { this.listeners[name] = callback; },
-      append(...items) { this.options.push(...items); },
+      append(...items) {
+        this.options.push(...items);
+        for (const item of items) {
+          item.parent = this;
+          this.children.push(item);
+        }
+      },
       replaceChildren(...items) { this.options = items; this.value = items[0]?.value || ""; },
-      querySelectorAll: () => [],
-      remove() {},
+      querySelectorAll(tagName) { return this.children.filter(item => item.tag === tagName); },
+      remove() { this.parent.children = this.parent.children.filter(item => item !== this); },
       get scrollHeight() { return 0; }
     };
   }
@@ -106,24 +108,64 @@ test("spoken replies choose only local voices and can cancel", async () => {
     if (!fields.has(id)) fields.set(id, element());
     return fields.get(id);
   }, createElement: element};
+  globalThis.window = {addEventListener() {}};
+  Object.defineProperty(globalThis, "navigator", {configurable: true, value: {}});
+  return id => document.getElementById(id);
+}
+
+test("spoken replies choose only local voices, can cancel and preserve chat on playback failure", async () => {
+  const field = browser();
+  const voices = [
+    {name: "Local", voiceURI: "local", lang: "en", localService: true},
+    {name: "Remote", voiceURI: "remote", lang: "en", localService: false}
+  ];
   const calls = [];
   globalThis.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
-  globalThis.window = {addEventListener() {}, speechSynthesis: {
+  window.speechSynthesis = {
     getVoices: () => voices, addEventListener() {},
     cancel() { calls.push("cancel"); },
     speak(utterance) { calls.push(utterance); }
-  }};
+  };
   globalThis.fetch = async path => ({ok: true, json: async () => ({result: path.endsWith("apps") ? [] : "Demo reply"})});
-  Object.defineProperty(globalThis, "navigator", {configurable: true, value: {}});
   await import("../community/web/app.js");
-  assert.deepEqual(fields.get("voices").options.map(option => option.value), ["local"]);
-  fields.get("tts").checked = true;
-  fields.get("draft").value = "Hello";
-  document.getElementById("volume").value = ".5";
-  await fields.get("compose").onsubmit({preventDefault() {}});
+  assert.deepEqual(field("voices").options.map(option => option.value), ["local"]);
+  field("tts").checked = true;
+  field("draft").value = "Hello";
+  field("volume").value = ".5";
+  await field("compose").onsubmit({preventDefault() {}});
   assert.equal(calls.at(-1).text, "Demo reply");
   assert.equal(calls.at(-1).volume, .5);
   assert.equal(calls.at(-1).voice, voices[0]);
-  fields.get("silence").onclick();
+  field("silence").onclick();
   assert.equal(calls.at(-1), "cancel");
+  window.speechSynthesis.speak = () => { throw new Error("Audio output unavailable"); };
+  field("draft").value = "Second message";
+  await field("compose").onsubmit({preventDefault() {}});
+  assert.equal(field("draft").value, "");
+  assert.equal(field("log").querySelectorAll("article").length, 4);
+  assert.match(field("status").textContent, /Reply ready/);
+});
+
+test("long conversations keep complete recent turns within the request and view limits", async () => {
+  const field = browser();
+  let request;
+  let bodySize;
+  globalThis.fetch = async (path, {body}) => {
+    if (path.endsWith("apps")) return {ok: true, json: async () => ({result: []})};
+    request = JSON.parse(body);
+    bodySize = Buffer.byteLength(body);
+    return {ok: true, json: async () => ({result: "😀".repeat(12000)})};
+  };
+  await import("../community/web/app.js?long-conversation");
+  field("provider").value = "compatible";
+  for (let turn = 0; turn <= 10; turn++) {
+    field("draft").value = `${turn}${"語".repeat(11998)}`;
+    await field("compose").onsubmit({preventDefault() {}});
+  }
+  assert(bodySize <= 800000);
+  assert.equal(request.messages.length, 19);
+  assert.match(request.messages[0].content, /^1語/);
+  assert.deepEqual(request.messages.map(item => item.role), Array.from({length: 19}, (_, i) =>
+    i % 2 === 0 ? "user" : "assistant"));
+  assert.equal(field("log").querySelectorAll("article").length, 20);
 });

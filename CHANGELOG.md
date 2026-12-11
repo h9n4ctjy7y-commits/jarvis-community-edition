@@ -8,3 +8,4 @@
 - Local voice selection, volume and playback cancellation.
 - Manual launch buttons for fixed calculator and editor paths.
 - Windows scripts, cross-platform installation instructions and provider tests.
+- Bounded recent chat history, independent handling of speech playback errors and a clear startup error when no browser opens.

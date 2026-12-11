@@ -1,7 +1,7 @@
 # JARVIS Community Edition v0.1.0
 
-The first release provides an offline text demo, Ollama and OpenAI-compatible chat, optional local Whisper dictation and wake-word detection, and local spoken replies. A fixed set of application buttons provides manual access to the calculator and editor where available.
+The first release includes an offline text demo, Ollama and OpenAI-compatible chat, optional local Whisper dictation in English and German, and a transcription-based “Jarvis” wake word. The browser can read replies using its installed local voices. Calculator and editor buttons open fixed applications when supported by the operating system.
 
-Use the source archive and follow the README. Windows users can run `install.bat` and `start.bat`. Voice setup requires separate dependencies and user-supplied multilingual model files.
+Download and extract `jarvis-community-v0.1.0.zip`. Use Python 3.11–3.13. On Windows, run `install.bat` and then `start.bat`. On Linux and macOS, follow the terminal steps in the installation guide. The offline demo runs without a model or API key. Voice input requires separate dependencies and a local model. [Installation guide](https://github.com/h9n4ctjy7y-commits/jarvis-community-edition#install-and-start)
 
-Provider and speech integration tests use synthetic fixtures. Live microphone, speaker and model quality depend on your system. Manual Linux and macOS validation is pending.
+CI checks package installation and the offline demo on Windows, Ubuntu and macOS. Provider tests use loopback fixtures, and automated speech checks use mocks or synthetic input. Real microphone and speaker compatibility and wake-word accuracy depend on your setup. The project is distributed under the MIT license. [Known limitations](https://github.com/h9n4ctjy7y-commits/jarvis-community-edition#troubleshooting)

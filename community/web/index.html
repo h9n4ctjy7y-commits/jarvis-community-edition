@@ -9,8 +9,8 @@
 <div class="foot"><span id="micStatus" role="status">Microphone off</span><span id="status" role="status">Ready</span></div></section>
 <aside><h2>Settings</h2>
 <details open><summary>Model connection</summary><label>Provider<select id="provider"><option value="demo">Offline demo</option><option value="ollama">Ollama</option><option value="compatible">Compatible API</option></select></label>
-<div id="connection" hidden><label>Server address<input id="url" type="url" spellcheck="false"></label><label>Model name<input id="model" spellcheck="false"></label>
-<label id="keyLabel" hidden>API key · optional<input id="key" type="password" autocomplete="off"></label>
+<div id="connection" hidden><label>Server address<input id="url" type="url" maxlength="2048" placeholder="http://127.0.0.1:8000/v1" spellcheck="false"></label><label>Model name<input id="model" maxlength="200" spellcheck="false"></label>
+<label id="keyLabel" hidden>API key · optional<input id="key" type="password" maxlength="4096" autocomplete="off"></label>
 <label id="shareLabel" class="check" hidden><input type="checkbox" id="consent"> Allow this server to receive my chat and credentials</label><button id="check">Check model</button></div></details>
 <details><summary>Voice input</summary><label>Recognition language<select id="language"><option value="en">English</option><option value="de">Deutsch</option></select></label>
 <label>Microphone<select id="device"><option value="">System default</option></select></label>
@@ -18,5 +18,5 @@
 <details><summary>Spoken replies</summary><label class="check"><input id="tts" type="checkbox"> Read replies aloud</label>
 <label>Local voice<select id="voices"></select></label><label>Volume<input type="range" min="0" max="1" step=".1" value=".8" id="volume"></label><button id="silence">Stop speaking</button></details>
 <details><summary>Applications</summary><p>Choose an installed application to open it.</p><div id="apps"></div></details>
-<details><summary>Help &amp; information</summary><p>Version 0.1.0. Chat stays in this tab until you close it or change model settings. External servers receive recent turns only when you send.</p><p>Voice input needs the optional voice package and a local model. See Voice setup in the README. Use Ctrl+Enter to send.</p></details>
+<details><summary>Help &amp; information</summary><p>Version 0.1.0. This tab keeps the last ten exchanges. Sending shares recent turns with the selected provider. Checking a model contacts the provider and may send your API key.</p><p>Voice input needs the optional voice package and a local model. See Voice setup in the README. Use Ctrl+Enter to send.</p></details>
 </aside></main></body></html>

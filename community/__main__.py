@@ -19,9 +19,12 @@ def main():
         return
     with create_server() as server:
         url = f"http://{server.address}/#{server.token}"
-        if not webbrowser.open(url):
-            print("No browser opened. Set a default desktop browser and restart.")
-            return
+        try:
+            opened = webbrowser.open(url)
+        except (OSError, webbrowser.Error):
+            opened = False
+        if not opened:
+            raise SystemExit("No browser opened. Set a default desktop browser and restart.")
         print("Community session open. Use End session or press Ctrl+C to quit.")
         try:
             server.serve_forever()
